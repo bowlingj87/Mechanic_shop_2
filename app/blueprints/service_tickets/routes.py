@@ -2,7 +2,7 @@ from .schemas import service_ticket_schema, service_tickets_schema
 from flask import request, jsonify
 from marshmallow import ValidationError
 from sqlalchemy import select
-from app.models import Mechanic, ServiceTicket, db
+from app.models import Mechanic, ServiceTicket, Inventory, db
 from .import service_tickets_bp
 from app.blueprints.service_tickets import service_tickets_bp
 
@@ -65,4 +65,54 @@ def remove_mechanic_from_ticket(ticket_id, mechanic_id):
           return service_ticket_schema.jsonify(service_ticket), 200
      else:
           return jsonify({"error": "Mechanic is not assigned to this Service Ticket."}), 400
-     
+
+
+#=======Update mechanics on a service ticket=================
+@service_tickets_bp.route("/<int:ticket_id>/edit", methods=["PUT"])
+def update_ticket_mechanics(ticket_id):
+    data = request.get_json() or {}
+
+    remove_ids = data.get("remove_ids", [])
+    add_ids = data.get("add_ids", [])
+
+    service_ticket = db.session.get(ServiceTicket, ticket_id)
+    if not service_ticket:
+        return jsonify({"error": "Service Ticket not found."}), 404
+
+    # --- Remove mechanics ---
+    for mech_id in remove_ids:
+        mechanic = db.session.get(Mechanic, mech_id)
+        if not mechanic:
+            return jsonify({"error": f"Mechanic with id {mech_id} not found."}), 404
+        if mechanic in service_ticket.mechanics:
+            service_ticket.mechanics.remove(mechanic)
+
+    # --- Add mechanics ---
+    for mech_id in add_ids:
+        mechanic = db.session.get(Mechanic, mech_id)
+        if not mechanic:
+            return jsonify({"error": f"Mechanic with id {mech_id} not found."}), 404
+        if mechanic not in service_ticket.mechanics:
+            service_ticket.mechanics.append(mechanic)
+
+    db.session.commit()
+
+    return service_ticket_schema.jsonify(service_ticket), 200
+
+# Adds a single part to an existing Service Ticket
+@service_tickets_bp.route("/<int:ticket_id>/add_part/<int:part_id>", methods=['POST'])
+def add_part_to_ticket(ticket_id, part_id):
+    service_ticket = db.session.get(ServiceTicket, ticket_id)
+    if not service_ticket:
+        return jsonify({"error": "Service Ticket not found."}), 404
+
+    part = db.session.get(Inventory, part_id)
+    if not part:
+        return jsonify({"error": "Inventory part not found."}), 404
+
+    if part not in service_ticket.parts:
+        service_ticket.parts.append(part)
+        db.session.commit()
+        return service_ticket_schema.jsonify(service_ticket), 200
+    else:
+        return jsonify({"error": "Part is already assigned to this Service Ticket."}), 400

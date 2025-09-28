@@ -8,3 +8,4 @@ class CustomerSchema(ma.SQLAlchemyAutoSchema):
 
 customer_schema = CustomerSchema() #Serialize a single customer object
 customers_schema = CustomerSchema(many=True)  #Serialize list of customers objects
+login_schema = CustomerSchema(exclude=['name','phone']) #Schema for login, exclude non-essential fields

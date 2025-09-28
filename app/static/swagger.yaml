@@ -1,0 +1,65 @@
+swagger: '2.0'
+info:
+  title: "Library API"
+  description: "This is a API to manage a Library"
+  version: "1.0.0"
+host: "127.0.0.1:5000"
+schemes:
+  - "http"
+consumes:
+  - "application/json"
+produces:
+  - "application/json"
+
+paths:
+  /members/login:
+    post:
+tags:
+- members
+summary: "Login endpoint, (generates token)"
+description: "Validates member credentials, generates and return a member specific token."
+parameters:
+        - in: "body"
+          name: "body"
+          description: "Login Credentials"
+          required: true
+          schema:
+            $ref: "#/definitions/LoginCredentials"
+responses:
+        200:
+          description: "Login successful"
+          schema:
+            $ref: "#/definitions/LoginResponse"
+
+            CreateMemberPayload:
+type: "object"
+properties:
+      name:
+        type: "string"
+      email:
+        type: "string"
+      DOB:
+        type: "string"
+format: date
+password:
+        type: "string"
+      
+required:
+      - name
+      - email
+      - DOB
+      - password
+
+CreateMemberResponse:
+    type: "object"
+    properties:
+      id:
+        type: "int"
+      name:
+        type: "string"
+      email:
+        type: "string"
+      DOB:
+        type: "string"
+      password:
+        type: "string"

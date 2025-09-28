@@ -4,6 +4,8 @@ from marshmallow import ValidationError
 from sqlalchemy import select
 from app.models import Mechanic, db
 from .import mechanics_bp
+from sqlalchemy import func
+from app.models import ServiceTicket
 
 #=======Mechanics Routes=================
 # Create a new mechanic
@@ -69,3 +71,29 @@ def delete_mechanic(mechanic_id):
     db.session.delete(mechanic)
     db.session.commit()
     return jsonify({"message": f'Mechanic id: {mechanic_id}, successfully deleted.'}), 200
+
+#=======Mechanics sorted by number of tickets=================
+@mechanics_bp.route("/rankings", methods=["GET"])
+def most_active_mechanics():
+    # Count tickets per mechanic using outer join to include mechanics with 0 tickets
+    mechanics_with_counts = (
+        db.session.query(
+            Mechanic,
+            func.count(ServiceTicket.id).label("ticket_count")
+        )
+        .outerjoin(Mechanic.service_tickets)  # Make sure backref 'service_tickets' exists in Mechanic model
+        .group_by(Mechanic.id)
+        .order_by(func.count(ServiceTicket.id).desc())
+        .all()
+    )
+
+    result = []
+    for mechanic, count in mechanics_with_counts:
+        result.append({
+            "id": mechanic.id,
+            "name": mechanic.name,
+            "email": mechanic.email,
+            "tickets_worked": count
+        })
+
+    return jsonify(result), 200
